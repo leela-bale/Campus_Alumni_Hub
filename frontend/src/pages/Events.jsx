@@ -30,6 +30,9 @@ export default function Events () {
   const [interestError, setInterestError] = useState(null)
   const [successMessage, setSuccessMessage] = useState('')
   const [interestedEventIds, setInterestedEventIds] = useState([])
+  const [activeReport, setActiveReport] = useState(null)
+  const [activeImage, setActiveImage] = useState(null)
+  const [zoomLevel, setZoomLevel] = useState(1)
   const { user } = useAuth()
 
   const load = async () => {
@@ -389,9 +392,19 @@ export default function Events () {
                     ))}
                   </div>
                 )}
-                {viewMode === 'past' && e.report && (
-                  <div style={{ marginTop: 12, padding: 8, background: '#f9fafb', borderRadius: 6, fontSize: 14 }}>
-                    <strong>Report:</strong> {e.report.substring(0, 100)}...
+                {viewMode === 'past' && (e.report || (e.images && e.images.length > 0)) && (
+                  <div style={{ marginTop: 12, padding: 12, background: '#f8fafc', borderRadius: 8, border: '1px solid #e2e8f0' }}>
+                    <div style={{ fontWeight: 700, fontSize: 13, color: '#475569', marginBottom: 4, textTransform: 'uppercase' }}>Event Report & Gallery</div>
+                    {e.report && (
+                      <div style={{ fontSize: 14, color: '#334155', lineHeight: 1.5 }}>{e.report.substring(0, 120)}...</div>
+                    )}
+                    <button 
+                      className='btn btn-primary' 
+                      style={{ marginTop: 12, width: '100%', fontSize: 13, fontWeight: 600 }}
+                      onClick={() => setActiveReport(e)}
+                    >
+                      📄 View Full Report & Gallery
+                    </button>
                   </div>
                 )}
                 {user.role === 'Admin' && (
@@ -530,6 +543,259 @@ export default function Events () {
             <div style={{ fontSize: 20, fontWeight: 600, color: '#16a34a', marginBottom: 8 }}>Success!</div>
             <div style={{ marginBottom: 16 }}>{successMessage}</div>
             <button className='btn btn-primary' onClick={() => setSuccessMessage('')}>OK</button>
+          </div>
+        </div>
+      )}
+
+      {/* Full Event Report & Gallery Modal */}
+      {activeReport && (
+        <div style={{
+          position: 'fixed',
+          inset: 0,
+          background: 'rgba(0,0,0,0.7)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 100,
+          padding: 20
+        }}>
+          <div className='card' style={{ 
+            maxWidth: 900, 
+            width: '100%', 
+            maxHeight: '90vh', 
+            overflowY: 'auto', 
+            padding: 0, 
+            position: 'relative',
+            background: '#fff'
+          }}>
+            <button 
+              onClick={() => setActiveReport(null)}
+              style={{
+                position: 'absolute',
+                top: 16,
+                right: 16,
+                background: '#f1f5f9',
+                border: 'none',
+                borderRadius: '50%',
+                width: 32,
+                height: 32,
+                cursor: 'pointer',
+                fontSize: 18,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                zIndex: 10
+              }}
+            >
+              ✕
+            </button>
+
+            <div style={{ padding: '24px 32px' }}>
+              <div style={{ marginBottom: 24 }}>
+                <div style={{ fontSize: 13, color: '#6366f1', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Completed Event Report</div>
+                <h2 style={{ margin: 0, fontSize: 28 }}>{activeReport.title}</h2>
+                <div style={{ color: '#64748b', fontSize: 14, marginTop: 4, display: 'flex', gap: 16 }}>
+                  <span>📅 {new Date(activeReport.date).toLocaleDateString(undefined, { dateStyle: 'long' })}</span>
+                  <span>📍 {activeReport.location}</span>
+                </div>
+              </div>
+
+              <div style={{ marginBottom: 32 }}>
+                <h4 style={{ color: '#1e293b', marginBottom: 12, borderBottom: '2px solid #f1f5f9', paddingBottom: 8 }}>Overview</h4>
+                <p style={{ color: '#334155', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{activeReport.description}</p>
+              </div>
+
+              <div style={{ marginBottom: 32 }}>
+                <h4 style={{ color: '#1e293b', marginBottom: 12, borderBottom: '2px solid #f1f5f9', paddingBottom: 8 }}>Detailed Report</h4>
+                <div style={{ 
+                  background: '#f8fafc', 
+                  padding: 20, 
+                  borderRadius: 12, 
+                  border: '1px solid #e2e8f0',
+                  color: '#334155',
+                  lineHeight: 1.7,
+                  whiteSpace: 'pre-wrap'
+                }}>
+                  {activeReport.report}
+                </div>
+              </div>
+
+              {activeReport.participantsDetails && (
+                <div style={{ marginBottom: 32 }}>
+                  <h4 style={{ color: '#1e293b', marginBottom: 12, borderBottom: '2px solid #f1f5f9', paddingBottom: 8 }}>Participation Summary</h4>
+                  <p style={{ color: '#334155', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{activeReport.participantsDetails}</p>
+                </div>
+              )}
+
+              {activeReport.images && activeReport.images.length > 0 && (
+                <div style={{ marginBottom: 32 }}>
+                  <h4 style={{ color: '#1e293b', marginBottom: 16, borderBottom: '2px solid #f1f5f9', paddingBottom: 8 }}>Event Gallery</h4>
+                  <div style={{ 
+                    display: 'grid', 
+                    gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', 
+                    gap: 16 
+                  }}>
+                    {activeReport.images.map((img, idx) => (
+                      <div 
+                        key={idx} 
+                        style={{ 
+                          aspectRatio: '4/3', 
+                          borderRadius: 12, 
+                          overflow: 'hidden', 
+                          cursor: 'pointer',
+                          boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
+                          transition: 'transform 0.2s'
+                        }}
+                        onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.02)'}
+                        onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
+                        onClick={() => { setActiveImage(img); setZoomLevel(1); }}
+                      >
+                        <img 
+                          src={img} 
+                          alt={`Gallery ${idx}`} 
+                          style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div style={{ padding: '24px 0', borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'flex-end' }}>
+                <button className='btn btn-primary' onClick={() => setActiveReport(null)}>Close Report</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Image Full-screen Modal with Zoom & Download */}
+      {activeImage && (
+        <div style={{
+          position: 'fixed',
+          inset: 0,
+          background: 'rgba(0,0,0,0.95)',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 200,
+          padding: 20
+        }}>
+          {/* Toolbar */}
+          <div style={{ 
+            position: 'absolute', 
+            top: 24, 
+            right: 24, 
+            display: 'flex', 
+            gap: 16,
+            zIndex: 210
+          }}>
+            <div style={{ display: 'flex', background: 'rgba(255,255,255,0.1)', borderRadius: 30, padding: '4px 8px' }}>
+              <button 
+                onClick={() => setZoomLevel(z => Math.max(0.5, z - 0.25))}
+                style={{ background: 'none', border: 'none', color: '#fff', padding: '8px 16px', cursor: 'pointer', fontSize: 20 }}
+                title='Zoom Out'
+              >
+                ➖
+              </button>
+              <div style={{ color: '#fff', display: 'flex', alignItems: 'center', fontSize: 13, fontWeight: 600, minWidth: 45, justifyContent: 'center' }}>
+                {Math.round(zoomLevel * 100)}%
+              </div>
+              <button 
+                onClick={() => setZoomLevel(z => Math.min(3, z + 0.25))}
+                style={{ background: 'none', border: 'none', color: '#fff', padding: '8px 16px', cursor: 'pointer', fontSize: 20 }}
+                title='Zoom In'
+              >
+                ➕
+              </button>
+            </div>
+            
+            <button 
+              onClick={async () => {
+                try {
+                  const response = await fetch(activeImage);
+                  const blob = await response.blob();
+                  const url = window.URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `event-photo-${Date.now()}.jpg`;
+                  document.body.appendChild(a);
+                  a.click();
+                  window.URL.revokeObjectURL(url);
+                  document.body.removeChild(a);
+                } catch (err) {
+                  alert('Download failed. Try right-clicking the image and selecting "Save Image As".');
+                }
+              }}
+              style={{ 
+                background: '#4f46e5', 
+                color: '#fff', 
+                border: 'none', 
+                borderRadius: 30, 
+                padding: '8px 24px', 
+                cursor: 'pointer',
+                fontWeight: 600,
+                fontSize: 14
+              }}
+            >
+              ⬇️ Download
+            </button>
+
+            <button 
+              onClick={() => setActiveImage(null)}
+              style={{ 
+                background: 'rgba(255,255,255,0.1)', 
+                color: '#fff', 
+                border: 'none', 
+                borderRadius: '50%', 
+                width: 44, 
+                height: 44, 
+                cursor: 'pointer',
+                fontSize: 20,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}
+            >
+              ✕
+            </button>
+          </div>
+
+          <div style={{ 
+            width: '100%', 
+            height: '100%', 
+            display: 'flex', 
+            alignItems: 'center', 
+            justifyContent: 'center',
+            overflow: 'hidden'
+          }}>
+            <img 
+              src={activeImage} 
+              alt='Full view' 
+              style={{ 
+                maxWidth: '95%', 
+                maxHeight: '85%', 
+                objectFit: 'contain',
+                transform: `scale(${zoomLevel})`,
+                transition: 'transform 0.2s ease-out',
+                cursor: 'grab'
+              }}
+              onMouseDown={e => e.currentTarget.style.cursor = 'grabbing'}
+              onMouseUp={e => e.currentTarget.style.cursor = 'grab'}
+            />
+          </div>
+          
+          <div style={{ 
+            position: 'absolute', 
+            bottom: 24, 
+            color: 'rgba(255,255,255,0.6)', 
+            fontSize: 12,
+            background: 'rgba(0,0,0,0.5)',
+            padding: '4px 12px',
+            borderRadius: 20
+          }}>
+            Scroll to zoom not implemented. Use ➕ / ➖ buttons.
           </div>
         </div>
       )}
